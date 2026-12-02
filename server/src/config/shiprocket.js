@@ -21,7 +21,9 @@ async function login() {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.token) {
-    throw new Error(data.message || `Shiprocket login failed (${res.status})`);
+    const err = new Error(data.message || `Shiprocket login failed (${res.status})`);
+    err.status = 502;
+    throw err;
   }
   return data.token;
 }
@@ -58,7 +60,9 @@ async function request(path, options = {}) {
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.message || `Shiprocket request failed (${res.status})`);
+    const err = new Error(data.message || `Shiprocket request failed (${res.status})`);
+    err.status = 502;
+    throw err;
   }
   return data;
 }

@@ -13,8 +13,14 @@ export function errorHandler(err, req, res, next) {
   }
 
   const status = err.status || 500;
+  // Only an error a controller/service deliberately gave a status to (e.g.
+  // a 400/502 with a message already written for users) gets that message
+  // shown — anything genuinely unexpected (a thrown Error with no status,
+  // which is most third-party/SDK failures like a rejected SMTP login)
+  // gets a generic message instead of leaking internals to the client.
+  const message = err.status ? err.message || "Something went wrong" : "Something went wrong. Please try again.";
   res.status(status).json({
-    message: err.message || "Something went wrong",
+    message,
     ...(process.env.NODE_ENV !== "production" && { stack: err.stack }),
   });
 }

@@ -37,7 +37,16 @@ async function issueAndSendOtp(user, purpose) {
     attempts: 0,
   };
   await user.save();
-  await sendOtpEmail(user.email, code);
+  try {
+    await sendOtpEmail(user.email, code);
+  } catch (err) {
+    // Never let raw SMTP/provider errors (e.g. a rejected mail login) reach
+    // the client — the OTP is already saved, so this is safe to retry.
+    console.error("Failed to send OTP email:", err.message);
+    const safeError = new Error("Couldn't send the verification email right now. Please try again shortly.");
+    safeError.status = 502;
+    throw safeError;
+  }
 }
 
 const signupSchema = z.object({
