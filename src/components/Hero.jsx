@@ -35,7 +35,7 @@ export default function Hero() {
             OEM &nbsp;|&nbsp; ODM &nbsp;|&nbsp; Private Label &nbsp;|&nbsp; Corporate Gifting
           </p>
 
-          <p className="mt-3 lg:mt-4 text-sm sm:text-base leading-snug sm:leading-relaxed max-w-lg text-ink-700">
+          <p className="hidden sm:block mt-3 lg:mt-4 text-sm sm:text-base leading-snug sm:leading-relaxed max-w-lg text-ink-700">
             From concept to bulk production, we deliver high-quality, customised bag solutions
             for brands, institutions, and global businesses.
           </p>
