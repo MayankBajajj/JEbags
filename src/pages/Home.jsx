@@ -13,19 +13,28 @@ import Button from "../components/Button";
 import { whyUs, company, industries, exportCapabilities, clients } from "../data/content";
 
 import factoryPhoto from "../assets/photos/factory-photo.png";
-import oemPhoto from "../assets/photos/banner-oem-photo.png";
-import retailPhoto from "../assets/photos/banner-gifting-photo.png";
-import zipperPhoto from "../assets/photos/zipper-texture.png";
 import giftingPhoto from "../assets/photos/gifting-flatlay.png";
 
+// Real uploaded product photos, cropped (via Cloudinary transform params) to
+// isolate one clean, complete-product shot out of what's otherwise a
+// multi-panel marketing sheet — see CategoryShowcase.jsx for the same
+// technique and why it's needed. The old static banner photos (a zipper
+// texture macro, a cropped shoulder shot) were real but too tightly
+// cropped/artistic rather than showing the whole bag.
+const CLOUDINARY_BASE = "https://res.cloudinary.com/mfxoecx9/image/upload";
+const backpackPhoto = `${CLOUDINARY_BASE}/c_crop,x_0,y_0,w_620,h_660/v1795114993/jebags/products/ac6posbnywyff9d5psr1.jpg`;
+const totePhoto = `${CLOUDINARY_BASE}/c_crop,x_10,y_615,w_220,h_270/v1795421100/jebags/products/q1fy2cofc7l6joyg0yqq.jpg`;
+const deliveryPhoto = `${CLOUDINARY_BASE}/c_crop,x_930,y_130,w_300,h_600/v1795115125/jebags/products/xcrctgb8iiumixc8rvpv.jpg`;
+
 export default function Home() {
-  // Banner photos default to the static marketing shots above, but swap in
-  // a "Featured" product's photo per slot once the admin has curated one —
-  // see the effect below for why uncurated products aren't used here.
+  // Banner photos default to the real, complete-product shots above, but
+  // swap in a "Featured" product's photo per slot once the admin has
+  // curated one — see the effect below for why uncurated products aren't
+  // used here.
   const [bannerPhotos, setBannerPhotos] = useState({
-    oem: oemPhoto,
-    retail: retailPhoto,
-    whyUs: zipperPhoto,
+    oem: backpackPhoto,
+    retail: totePhoto,
+    whyUs: deliveryPhoto,
     gifting: giftingPhoto,
   });
 
