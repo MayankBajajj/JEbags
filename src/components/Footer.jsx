@@ -53,7 +53,9 @@ export default function Footer() {
               </li>
               <li className="flex items-start gap-2.5">
                 <Icon name="map-pin" size={16} className="mt-0.5 text-gold-400 shrink-0" />
-                <span>{company.address}</span>
+                <a href={company.mapsUrl} target="_blank" rel="noopener noreferrer" className="hover:text-gold-300 transition-colors">
+                  {company.address}
+                </a>
               </li>
             </ul>
           </div>

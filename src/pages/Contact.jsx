@@ -149,11 +149,13 @@ export default function Contact() {
             {[
               { icon: "phone", label: "Call Us", value: company.phone, href: `tel:${company.phoneRaw}` },
               { icon: "mail", label: "Email Us", value: company.email, href: `mailto:${company.email}` },
-              { icon: "map-pin", label: "Visit Us", value: company.address, href: null },
+              { icon: "map-pin", label: "Visit Us", value: company.address, href: company.mapsUrl },
             ].map((item) => (
               <a
                 key={item.label}
                 href={item.href ?? undefined}
+                target={item.href?.startsWith("http") ? "_blank" : undefined}
+                rel={item.href?.startsWith("http") ? "noopener noreferrer" : undefined}
                 className={`relative overflow-hidden flex items-start gap-4 rounded-2xl border border-ink-900/10 bg-beige-100 p-7 ${
                   item.href
                     ? "hover:border-gold-500/50 hover:bg-cream-100 hover:-translate-y-0.5 hover:shadow-md hover:shadow-ink-900/5 transition-all duration-300"
@@ -349,7 +351,7 @@ export default function Contact() {
             <div className="rounded-2xl overflow-hidden border border-ink-900/10 h-72 sm:h-96">
               <iframe
                 title="JE Bags location on Google Maps"
-                src={`https://www.google.com/maps?q=${encodeURIComponent(company.address)}&output=embed`}
+                src={`https://www.google.com/maps?q=${company.mapCoords.lat},${company.mapCoords.lng}&output=embed`}
                 width="100%"
                 height="100%"
                 style={{ border: 0 }}

@@ -7,6 +7,10 @@ export const company = {
   phoneRaw: "+919355099992",
   email: "Jebagsofficial@gmail.com",
   address: "Sector 84, Gurgaon, Haryana, India",
+  // Exact pin for the JE Bags office/warehouse, not just the general sector —
+  // resolved from https://maps.app.goo.gl/aEtWR3m46VehpSqX7
+  mapCoords: { lat: 28.4055372, lng: 76.9809682 },
+  mapsUrl: "https://maps.app.goo.gl/aEtWR3m46VehpSqX7",
   description:
     "JE BAGS is a bag manufacturing and corporate solutions company specializing in high-quality, durable, and customized bags for businesses, brands, institutions, and organizations worldwide.",
 };
