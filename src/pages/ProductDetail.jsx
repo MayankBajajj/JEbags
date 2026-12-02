@@ -17,7 +17,6 @@ export default function ProductDetail() {
   const [activeImage, setActiveImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
-  const [showStickyBar, setShowStickyBar] = useState(false);
 
   useEffect(() => {
     setProduct(null);
@@ -31,17 +30,6 @@ export default function ProductDetail() {
       })
       .catch((err) => setError(err.message));
   }, [slug]);
-
-  useEffect(() => {
-    const onScroll = () => {
-      const scrolled = window.scrollY + window.innerHeight;
-      const pageHeight = document.body.scrollHeight;
-      setShowStickyBar(scrolled > pageHeight * 0.5);
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll);
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [product]);
 
   const handleAddToCart = () => {
     if (!user) {
@@ -186,12 +174,13 @@ export default function ProductDetail() {
         </div>
       </div>
 
-      {/* sticky request-a-sample bar */}
-      <div
-        className={`fixed bottom-0 inset-x-0 z-40 bg-ink-950 border-t border-cream-50/10 transition-transform duration-300 ${
-          showStickyBar ? "translate-y-0" : "translate-y-full"
-        }`}
-      >
+      {/* On mobile/tablet (<lg), the image+info stack rather than sit side
+          by side, so the inline "Add to Cart" above sits below a full-width
+          product image — reachable only after scrolling. This bar is always
+          present there instead of appearing only after scrolling partway
+          down, so Add to Cart is available immediately. Not needed on lg+,
+          where the inline button is already visible without scrolling. */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-ink-950 border-t border-cream-50/10">
         <div className="max-w-6xl mx-auto px-5 py-3 flex items-center justify-between gap-4">
           <p className="text-sm font-medium text-cream-50 truncate hidden sm:block">{product.name}</p>
           <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
