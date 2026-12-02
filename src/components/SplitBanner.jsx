@@ -26,9 +26,9 @@ export default function SplitBanner({
         } ${reverse ? "sm:[&>*:first-child]:order-2" : ""}`}
       >
         <div
-          className={`relative min-h-[140px] sm:min-h-[220px] overflow-hidden ${
+          className={`relative min-h-[220px] sm:min-h-[220px] overflow-hidden ${
             photo
-              ? ""
+              ? "bg-beige-100 p-4 sm:p-0"
               : dark
               ? "flex items-center justify-center p-6 sm:p-10 bg-gradient-to-br from-ink-900 via-ink-950 to-ink-950"
               : "flex items-center justify-center p-6 sm:p-10 bg-gradient-to-br from-beige-100 via-beige-200 to-gold-300/40"
@@ -38,7 +38,7 @@ export default function SplitBanner({
             <img
               src={photo}
               alt=""
-              className="absolute inset-0 w-full h-full object-cover"
+              className="absolute inset-0 w-full h-full object-contain sm:object-cover"
             />
           ) : (
             <ProductArt
