@@ -1,52 +1,34 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Reveal from "./Reveal";
 import Icon from "./Icon";
 import { categoryGroups } from "../data/content";
-import { api } from "../lib/api";
 
-import backpackPhoto from "../assets/photos/product-a-backpack.png";
 import trolleyPhoto from "../assets/photos/product-b-trolley.png";
-import coolerPhoto from "../assets/photos/product-a-cooler-bag.png";
-import totePhoto from "../assets/photos/product-a-tote-bag.png";
 import giftPhoto from "../assets/photos/gifting-flatlay.png";
 import sleevePhoto from "../assets/photos/product-b-laptop-sleeve.png";
 
-// placeholder mockups — used only until a real product exists in that category
+// Real uploaded product photos, cropped (via Cloudinary transform params) to
+// isolate one clean shot out of what's otherwise a multi-panel marketing
+// sheet — the uploads for these categories don't have a plain single-subject
+// image on their own. Categories with no usable real photo (no product
+// uploaded yet, or every upload is an unusable composite/mislabeled image)
+// keep the static placeholder below instead of risking a broken-looking crop.
+const CLOUDINARY_BASE = "https://res.cloudinary.com/mfxoecx9/image/upload";
+const curatedPhotoFor = {
+  "Backpacks & Business Bags": `${CLOUDINARY_BASE}/c_crop,x_0,y_0,w_620,h_660/v1795114993/jebags/products/ac6posbnywyff9d5psr1.jpg`,
+  "Delivery & Insulated Bags": `${CLOUDINARY_BASE}/c_crop,x_930,y_130,w_300,h_600/v1795115125/jebags/products/xcrctgb8iiumixc8rvpv.jpg`,
+  "Tote, Canvas & Eco Bags": `${CLOUDINARY_BASE}/c_crop,x_10,y_615,w_220,h_270/v1795421100/jebags/products/q1fy2cofc7l6joyg0yqq.jpg`,
+};
+
+// placeholder mockups — used only where no usable real photo exists yet
 const fallbackPhotoFor = {
-  "Backpacks & Business Bags": backpackPhoto,
   "Travel & Luggage": trolleyPhoto,
-  "Delivery & Insulated Bags": coolerPhoto,
-  "Tote, Canvas & Eco Bags": totePhoto,
   "Corporate Gifting & Events": giftPhoto,
   "Organizers & Pouches": sleevePhoto,
 };
 
 export default function CategoryShowcase({ count = 6 }) {
   const groups = categoryGroups.slice(0, count);
-  const [productPhotos, setProductPhotos] = useState({});
-
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all(
-      groups.map((g) =>
-        // Only a product the admin has explicitly marked "Featured" is
-        // trusted here — an uncurated "whatever's newest" photo can be a
-        // multi-panel listing-sheet image, which looks broken in this tile.
-        api
-          .get(`/products?category=${encodeURIComponent(g.title)}&featured=true&limit=1`)
-          .then((d) => [g.title, d.items?.[0]?.images?.[0]?.url])
-          .catch(() => [g.title, undefined])
-      )
-    ).then((pairs) => {
-      if (cancelled) return;
-      setProductPhotos(Object.fromEntries(pairs.filter(([, url]) => url)));
-    });
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [count]);
 
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
@@ -55,7 +37,7 @@ export default function CategoryShowcase({ count = 6 }) {
           <Link to={`/products?category=${encodeURIComponent(group.title)}`} className="group block">
             <div className="relative aspect-square rounded-xl bg-beige-100 overflow-hidden">
               <img
-                src={productPhotos[group.title] || fallbackPhotoFor[group.title]}
+                src={curatedPhotoFor[group.title] || fallbackPhotoFor[group.title]}
                 alt={group.title}
                 className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
               />
