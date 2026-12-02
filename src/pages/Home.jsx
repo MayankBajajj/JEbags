@@ -20,9 +20,8 @@ import giftingPhoto from "../assets/photos/gifting-flatlay.png";
 
 export default function Home() {
   // Banner photos default to the static marketing shots above, but swap in
-  // a real uploaded product photo per slot as soon as one's available —
-  // these banners shouldn't be the only place on the site still showing
-  // stock imagery once the catalog has products in it.
+  // a "Featured" product's photo per slot once the admin has curated one —
+  // see the effect below for why uncurated products aren't used here.
   const [bannerPhotos, setBannerPhotos] = useState({
     oem: oemPhoto,
     retail: retailPhoto,
@@ -35,34 +34,20 @@ export default function Home() {
     const giftingCategory = encodeURIComponent("Corporate Gifting & Events");
 
     async function load() {
-      // Featured products (admin-curated, via the "Feature this product"
-      // checkbox) take priority over just "newest" so a stray test entry
-      // in the catalog can never end up on the homepage unintended.
-      const [featuredRes, generalRes, giftingFeaturedRes] = await Promise.all([
+      // Only admin-curated "Featured" products are trusted here — an
+      // uncurated "whatever's newest" photo can be a multi-panel listing
+      // sheet image (several shots combined into one file), which looks
+      // broken stretched across a banner. No featured match just means the
+      // static photo stays, rather than gambling on an arbitrary product.
+      const [featuredRes, giftingFeaturedRes] = await Promise.all([
         api.get("/products?featured=true&limit=3").catch(() => null),
-        api.get("/products?limit=3").catch(() => null),
         api.get(`/products?featured=true&category=${giftingCategory}&limit=1`).catch(() => null),
       ]);
       if (cancelled) return;
 
       const featured = featuredRes?.items || [];
-      const general = generalRes?.items || [];
-      const usedIds = new Set();
-      const pick = () => {
-        const chosen = featured.find((p) => !usedIds.has(p._id)) || general.find((p) => !usedIds.has(p._id));
-        if (chosen) usedIds.add(chosen._id);
-        return chosen;
-      };
-      const slot1 = pick();
-      const slot2 = pick();
-      const slot3 = pick();
-
-      let giftingItem = giftingFeaturedRes?.items?.[0];
-      if (!giftingItem) {
-        const giftingRes = await api.get(`/products?category=${giftingCategory}&limit=1`).catch(() => null);
-        if (cancelled) return;
-        giftingItem = giftingRes?.items?.[0];
-      }
+      const [slot1, slot2, slot3] = featured;
+      const giftingItem = giftingFeaturedRes?.items?.[0];
 
       setBannerPhotos((prev) => ({
         oem: slot1?.images?.[0]?.url || prev.oem,

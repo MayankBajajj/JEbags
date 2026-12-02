@@ -30,8 +30,11 @@ export default function CategoryShowcase({ count = 6 }) {
     let cancelled = false;
     Promise.all(
       groups.map((g) =>
+        // Only a product the admin has explicitly marked "Featured" is
+        // trusted here — an uncurated "whatever's newest" photo can be a
+        // multi-panel listing-sheet image, which looks broken in this tile.
         api
-          .get(`/products?category=${encodeURIComponent(g.title)}&limit=1`)
+          .get(`/products?category=${encodeURIComponent(g.title)}&featured=true&limit=1`)
           .then((d) => [g.title, d.items?.[0]?.images?.[0]?.url])
           .catch(() => [g.title, undefined])
       )

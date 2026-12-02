@@ -310,39 +310,54 @@ export default function Navbar() {
         </header>
       </div>
 
-      {open && (
-        <div className="md:hidden fixed inset-0 z-40 bg-cream-50 pt-32 px-5 flex flex-col gap-2 overflow-y-auto">
-          {navLinks.map((link) => (
-            <MobileNavItem key={link.label} link={link} onNavigate={() => setOpen(false)} />
-          ))}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: -16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -16 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="md:hidden fixed inset-0 z-40 bg-cream-50 pt-32 px-5 flex flex-col gap-2 overflow-y-auto"
+          >
+            {navLinks.map((link, i) => (
+              <motion.div
+                key={link.label}
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: i * 0.04, duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <MobileNavItem link={link} onNavigate={() => setOpen(false)} />
+              </motion.div>
+            ))}
 
-          {user ? (
-            <div className="py-4 border-b border-ink-900/10 flex items-center justify-between">
-              <span className="text-lg font-medium text-ink-900/85">Hi, {user.name?.split(" ")[0]}</span>
-              <div className="flex items-center gap-4">
-                <NavLink to="/orders" onClick={() => setOpen(false)} className="text-sm font-semibold text-ink-700">
-                  My Orders
-                </NavLink>
-                <button onClick={handleLogout} className="text-sm font-semibold text-gold-600">
-                  Log out
-                </button>
+            {user ? (
+              <div className="py-4 border-b border-ink-900/10 flex items-center justify-between">
+                <span className="text-lg font-medium text-ink-900/85">Hi, {user.name?.split(" ")[0]}</span>
+                <div className="flex items-center gap-4">
+                  <NavLink to="/orders" onClick={() => setOpen(false)} className="text-sm font-semibold text-ink-700">
+                    My Orders
+                  </NavLink>
+                  <button onClick={handleLogout} className="text-sm font-semibold text-gold-600">
+                    Log out
+                  </button>
+                </div>
               </div>
-            </div>
-          ) : (
-            <NavLink
-              to="/login"
-              onClick={() => setOpen(false)}
-              className="py-4 text-lg font-medium border-b border-ink-900/10 text-ink-900/85"
-            >
-              Log In / Sign Up
-            </NavLink>
-          )}
+            ) : (
+              <NavLink
+                to="/login"
+                onClick={() => setOpen(false)}
+                className="py-4 text-lg font-medium border-b border-ink-900/10 text-ink-900/85"
+              >
+                Log In / Sign Up
+              </NavLink>
+            )}
 
-          <Button to="/contact" onClick={() => setOpen(false)} variant="dark" className="mt-6 w-full">
-            Request a Quote
-          </Button>
-        </div>
-      )}
+            <Button to="/contact" onClick={() => setOpen(false)} variant="dark" className="mt-6 w-full">
+              Request a Quote
+            </Button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }
