@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import PageHero from "../components/PageHero";
-import CustomizationPreviewer from "../components/CustomizationPreviewer";
+import CustomBuildRequest from "../components/CustomBuildRequest";
 import Button from "../components/Button";
 import { useQuote } from "../context/QuoteContext";
 import { useAuth } from "../context/AuthContext";
@@ -10,14 +10,14 @@ export default function CustomBuild() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const handleCustomBuildRequest = (fabricLabel) => {
+  const handleCustomBuildRequest = () => {
     if (!user) {
       navigate("/login", { state: { from: { pathname: "/custom-build" } } });
       return;
     }
     addQuoteItem({
-      _id: `custom-${fabricLabel}`.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-      name: `Custom Build — ${fabricLabel}`,
+      _id: `custom-build-${Date.now()}`,
+      name: "Custom Build Request",
       images: [],
       moq: 300,
     });
@@ -30,10 +30,10 @@ export default function CustomBuild() {
         eyebrow="Bulk & Custom Orders"
         title="Build It"
         highlight="Your Way"
-        description="Pick a material and color — or tell us exactly what you have in mind — and we'll turn it into a bulk order quote."
+        description="Tell us exactly what you have in mind — materials, colors, sizing, branding — and we'll turn it into a bulk order quote."
       />
 
-      <CustomizationPreviewer onRequest={handleCustomBuildRequest} />
+      <CustomBuildRequest onRequest={handleCustomBuildRequest} />
 
       <section className="py-24 sm:py-28 bg-cream-50">
         <div className="max-w-5xl mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-6 text-center sm:text-left">
