@@ -316,15 +316,15 @@ export default function Navbar() {
             initial={{ opacity: 0, y: -16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -16 }}
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
             className="md:hidden fixed inset-0 z-40 bg-cream-50 pt-32 px-5 flex flex-col gap-2 overflow-y-auto"
           >
             {navLinks.map((link, i) => (
               <motion.div
                 key={link.label}
-                initial={{ opacity: 0, x: -10 }}
+                initial={{ opacity: 0, x: -16 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.04, duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ delay: 0.15 + i * 0.09, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               >
                 <MobileNavItem link={link} onNavigate={() => setOpen(false)} />
               </motion.div>
