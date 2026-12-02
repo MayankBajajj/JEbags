@@ -240,7 +240,7 @@ export default function Navbar() {
             <Logo variant="light" size="md" />
           </NavLink>
 
-          <div className="hidden md:flex items-center gap-7">
+          <div className="hidden lg:flex items-center gap-7">
             {navLinks.map((link) => (
               <DesktopNavItem key={link.label} link={link} />
             ))}
@@ -280,7 +280,7 @@ export default function Navbar() {
             </Button>
           </div>
 
-          <div className="flex md:hidden items-center gap-4">
+          <div className="flex lg:hidden items-center gap-4">
             <button onClick={openQuoteDrawer} aria-label="View quote request" className="relative text-ink-900">
               <Icon name="clipboard-check" size={22} />
               {quoteTotalItems > 0 && (
@@ -317,7 +317,7 @@ export default function Navbar() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -16 }}
             transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-            className="md:hidden fixed inset-0 z-40 bg-cream-50 pt-32 px-5 flex flex-col gap-2 overflow-y-auto"
+            className="lg:hidden fixed inset-0 z-40 bg-cream-50 pt-32 px-5 flex flex-col gap-2 overflow-y-auto"
           >
             {navLinks.map((link, i) => (
               <motion.div
