@@ -5,6 +5,7 @@ const orderItemSchema = new mongoose.Schema(
     product: { type: mongoose.Schema.Types.ObjectId, ref: "Product", required: true },
     name: { type: String, required: true }, // snapshot at time of order
     price: { type: Number, required: true }, // snapshot at time of order
+    image: String, // snapshot at time of order — used in confirmation emails
     quantity: { type: Number, required: true, min: 1 },
   },
   { _id: false }

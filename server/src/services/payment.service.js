@@ -195,37 +195,69 @@ async function sendRefundNotification(order) {
   });
 }
 
+function itemRowsHtml(items) {
+  return items
+    .map(
+      (i) => `
+        <tr>
+          <td style="padding:8px 0;width:56px">
+            ${
+              i.image
+                ? `<img src="${i.image}" alt="${i.name}" width="48" height="48" style="width:48px;height:48px;object-fit:cover;border-radius:8px;display:block" />`
+                : ""
+            }
+          </td>
+          <td style="padding:8px 0 8px 12px;font-size:14px;color:#1a1a1a">${i.name} × ${i.quantity}</td>
+          <td style="padding:8px 0;font-size:14px;color:#1a1a1a;text-align:right;white-space:nowrap">₹${(i.price * i.quantity).toLocaleString("en-IN")}</td>
+        </tr>`
+    )
+    .join("");
+}
+
+// Customer and admin emails are sent independently — a failure sending one
+// (e.g. a bad address, or a transient SMTP hiccup) must never prevent the
+// other from going out, since previously a thrown error in the first send
+// would skip the second entirely.
 async function sendOrderConfirmation(order) {
-  const lines = order.items.map((i) => `${i.name} × ${i.quantity} — ₹${(i.price * i.quantity).toLocaleString("en-IN")}`);
+  const itemRows = itemRowsHtml(order.items);
+  const orderNumber = order._id.toString().slice(-8).toUpperCase();
+
+  const sends = [];
 
   if (order.user?.email) {
-    await sendMail({
-      to: order.user.email,
-      subject: `Order confirmed — #${order._id.toString().slice(-8).toUpperCase()}`,
-      html: `
-        <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px">
-          <h2 style="color:#0f1e36">JE BAGS</h2>
-          <p>Thanks ${order.user.name?.split(" ")[0] || ""}, your payment was received and your order is confirmed.</p>
-          <p style="color:#6b6151;font-size:13px">Order #${order._id.toString().slice(-8).toUpperCase()}</p>
-          <div style="font-size:14px;color:#1a1a1a;margin:16px 0">${lines.join("<br/>")}</div>
-          <p style="font-weight:700">Total paid: ₹${order.totalAmount.toLocaleString("en-IN")}</p>
-        </div>
-      `,
-    });
+    sends.push(
+      sendMail({
+        to: order.user.email,
+        subject: `Order confirmed — #${orderNumber}`,
+        html: `
+          <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px">
+            <h2 style="color:#0f1e36">JE BAGS</h2>
+            <p>Thanks ${order.user.name?.split(" ")[0] || ""}, your payment was received and your order is confirmed.</p>
+            <p style="color:#6b6151;font-size:13px">Order #${orderNumber}</p>
+            <table style="width:100%;border-collapse:collapse;margin:16px 0">${itemRows}</table>
+            <p style="font-weight:700">Total paid: ₹${order.totalAmount.toLocaleString("en-IN")}</p>
+          </div>
+        `,
+      }).catch((err) => console.error(`Order confirmation email to customer failed for ${orderNumber}:`, err.message))
+    );
   }
 
   if (process.env.ADMIN_EMAIL) {
-    await sendMail({
-      to: process.env.ADMIN_EMAIL,
-      subject: `New paid order — #${order._id.toString().slice(-8).toUpperCase()}`,
-      html: `
-        <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px">
-          <h2 style="color:#0f1e36">New Paid Order</h2>
-          <p>${order.user?.name || "Customer"} (${order.user?.email || ""})</p>
-          <div style="font-size:14px;color:#1a1a1a;margin:16px 0">${lines.join("<br/>")}</div>
-          <p style="font-weight:700">Total: ₹${order.totalAmount.toLocaleString("en-IN")}</p>
-        </div>
-      `,
-    });
+    sends.push(
+      sendMail({
+        to: process.env.ADMIN_EMAIL,
+        subject: `New paid order — #${orderNumber}`,
+        html: `
+          <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px">
+            <h2 style="color:#0f1e36">New Paid Order</h2>
+            <p>${order.user?.name || "Customer"} (${order.user?.email || ""})</p>
+            <table style="width:100%;border-collapse:collapse;margin:16px 0">${itemRows}</table>
+            <p style="font-weight:700">Total: ₹${order.totalAmount.toLocaleString("en-IN")}</p>
+          </div>
+        `,
+      }).catch((err) => console.error(`Order notification email to admin failed for ${orderNumber}:`, err.message))
+    );
   }
+
+  await Promise.all(sends);
 }

@@ -28,7 +28,9 @@ function PaymentBadge({ order }) {
   );
 }
 
-function OrderCard({ order, onRecheck, rechecking }) {
+const CANCELLABLE_STATUSES = ["pending", "confirmed", "processing"];
+
+function OrderCard({ order, onRecheck, rechecking, onCancel, cancelling }) {
   const [expanded, setExpanded] = useState(false);
   const shortId = order._id.slice(-8).toUpperCase();
   const stepIndex = STATUS_STEPS.indexOf(order.status);
@@ -52,6 +54,18 @@ function OrderCard({ order, onRecheck, rechecking }) {
           <span className="text-sm font-semibold text-ink-950">₹{order.totalAmount.toLocaleString("en-IN")}</span>
         </div>
       </div>
+
+      {CANCELLABLE_STATUSES.includes(order.status) && (
+        <div className="px-6 pb-5 -mt-2">
+          <button
+            onClick={() => onCancel(order)}
+            disabled={cancelling === order._id}
+            className="text-xs font-semibold text-red-600 hover:text-red-700 disabled:opacity-50"
+          >
+            {cancelling === order._id ? "Cancelling..." : "Cancel Order"}
+          </button>
+        </div>
+      )}
 
       {order.status !== "cancelled" && order.paymentStatus === "paid" && (
         <div className="px-6 pb-5">
@@ -173,6 +187,7 @@ export default function MyOrders() {
   const [orders, setOrders] = useState(null);
   const [error, setError] = useState("");
   const [rechecking, setRechecking] = useState(null);
+  const [cancelling, setCancelling] = useState(null);
 
   useEffect(() => {
     api
@@ -191,6 +206,25 @@ export default function MyOrders() {
       setError(err instanceof ApiError ? err.message : "Couldn't check payment status, try again.");
     } finally {
       setRechecking(null);
+    }
+  };
+
+  const handleCancel = async (order) => {
+    const warning =
+      order.paymentStatus === "paid"
+        ? "Cancel this order? Your payment has already gone through, so a refund will need to be reviewed and processed separately by our team."
+        : "Cancel this order?";
+    if (!window.confirm(warning)) return;
+
+    setCancelling(order._id);
+    setError("");
+    try {
+      const { order: updated } = await api.post(`/orders/${order._id}/cancel`, {});
+      setOrders((os) => os.map((o) => (o._id === order._id ? updated : o)));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Couldn't cancel this order, try again.");
+    } finally {
+      setCancelling(null);
     }
   };
 
@@ -222,7 +256,14 @@ export default function MyOrders() {
           ) : (
             <div className="space-y-5">
               {orders.map((order) => (
-                <OrderCard key={order._id} order={order} onRecheck={handleRecheck} rechecking={rechecking} />
+                <OrderCard
+                  key={order._id}
+                  order={order}
+                  onRecheck={handleRecheck}
+                  rechecking={rechecking}
+                  onCancel={handleCancel}
+                  cancelling={cancelling}
+                />
               ))}
             </div>
           )}

@@ -8,6 +8,7 @@ import { createRazorpayOrder, fetchRazorpayPayment, verifyPaymentSignature } fro
 import { markOrderPaid, reconcileOrder, initiateRefund } from "../services/payment.service.js";
 import { syncOrderToShiprocket, refreshShipmentStatus } from "../services/shiprocket.service.js";
 import { cancelShiprocketOrder } from "../config/shiprocket.js";
+import { sendMail } from "../utils/mailer.js";
 
 const PAYMENT_EXPIRY_MINUTES = 20;
 
@@ -60,6 +61,7 @@ export const createOrder = asyncHandler(async (req, res) => {
       product: product._id,
       name: product.name,
       price: product.price,
+      image: product.images?.[0]?.url,
       quantity: line.quantity,
     });
     totalAmount += product.price * line.quantity;
@@ -213,6 +215,58 @@ export const getOrder = asyncHandler(async (req, res) => {
   if (order.user.toString() !== req.user.id && req.user.role !== "admin") {
     return res.status(403).json({ message: "Not your order" });
   }
+  res.json({ order });
+});
+
+// Customer-initiated cancellation — only before an order has shipped. Never
+// refunds automatically even if it was already paid, same rule as the
+// admin-triggered refund: that's always a deliberate separate action. Stock
+// is released immediately either way, and the admin is emailed so a paid
+// order's refund gets reviewed rather than silently left paid-but-cancelled.
+export const cancelOrder = asyncHandler(async (req, res) => {
+  const order = await Order.findById(req.params.id).populate("user", "name email");
+  if (!order) return res.status(404).json({ message: "Order not found" });
+  if (order.user._id.toString() !== req.user.id && req.user.role !== "admin") {
+    return res.status(403).json({ message: "Not your order" });
+  }
+
+  if (!["pending", "confirmed", "processing"].includes(order.status)) {
+    return res.status(400).json({
+      message:
+        order.status === "cancelled"
+          ? "This order is already cancelled"
+          : "This order has already shipped and can no longer be cancelled here — contact us directly",
+    });
+  }
+
+  order.status = "cancelled";
+  await order.save();
+
+  await Promise.all(
+    order.items.map((item) => Product.updateOne({ _id: item.product }, { $inc: { stock: item.quantity } }))
+  );
+
+  if (order.shiprocket?.orderId) {
+    await cancelShiprocketOrder(order.shiprocket.orderId).catch((err) =>
+      console.error(`Shiprocket cancel failed for order ${order._id}:`, err.message)
+    );
+  }
+
+  const orderNumber = order._id.toString().slice(-8).toUpperCase();
+  if (order.paymentStatus === "paid" && process.env.ADMIN_EMAIL) {
+    sendMail({
+      to: process.env.ADMIN_EMAIL,
+      subject: `Customer cancelled paid order — #${orderNumber}`,
+      html: `
+        <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px">
+          <h2 style="color:#0f1e36">Order Cancelled by Customer</h2>
+          <p>${order.user.name || "Customer"} (${order.user.email || ""}) cancelled order #${orderNumber}.</p>
+          <p style="font-weight:700">This order was already paid (₹${order.totalAmount.toLocaleString("en-IN")}) — review and process a refund from the admin panel if appropriate.</p>
+        </div>
+      `,
+    }).catch((err) => console.error(`Cancellation notification email failed for ${orderNumber}:`, err.message));
+  }
+
   res.json({ order });
 });
 

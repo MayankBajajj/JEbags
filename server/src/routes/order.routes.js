@@ -6,6 +6,7 @@ import {
   refreshShipping,
   myOrders,
   getOrder,
+  cancelOrder,
   adminListOrders,
   updateOrderStatus,
   deleteOrder,
@@ -28,6 +29,7 @@ router.delete("/admin/:id", authenticate, requireAdmin, deleteOrder);
 router.post("/:id/verify", authenticate, verifyPayment);
 router.get("/:id/reconcile", authenticate, reconcilePayment);
 router.get("/:id/shipping", authenticate, refreshShipping);
+router.post("/:id/cancel", authenticate, cancelOrder);
 router.get("/:id", authenticate, getOrder);
 
 export default router;
