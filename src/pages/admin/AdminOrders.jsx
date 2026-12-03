@@ -1,7 +1,170 @@
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
+import Icon from "../../components/Icon";
 
 const STATUSES = ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"];
+
+const PAYMENT_STYLES = {
+  paid: "bg-green-50 text-green-700 border-green-200",
+  pending: "bg-amber-50 text-amber-700 border-amber-200",
+  failed: "bg-red-50 text-red-700 border-red-200",
+  refunded: "bg-ink-100 text-ink-700 border-ink-900/15",
+};
+
+function OrderCard({
+  order,
+  onStatusChange,
+  onRecheck,
+  rechecking,
+  onRefund,
+  refunding,
+  onRefreshShipping,
+  refreshingShipping,
+  onDelete,
+  deleting,
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const shortId = order._id.slice(-8).toUpperCase();
+
+  return (
+    <div className="bg-white rounded-2xl border border-ink-900/10 overflow-hidden">
+      <div className="p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+        <div>
+          <p className="font-semibold text-ink-950">{order.user?.name || "Unknown customer"}</p>
+          <p className="text-xs text-ink-700/60">{order.user?.phone}</p>
+          <p className="text-xs text-ink-700/60 mt-1">
+            Order #{shortId} ·{" "}
+            {new Date(order.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+          </p>
+        </div>
+        <div className="flex items-center gap-3 shrink-0">
+          <span className="text-sm font-semibold text-ink-950">₹{order.totalAmount.toLocaleString("en-IN")}</span>
+          <select
+            value={order.status}
+            onChange={(e) => onStatusChange(order._id, e.target.value)}
+            className="text-xs font-medium rounded-full border border-ink-900/15 px-2.5 py-1.5 bg-cream-50"
+          >
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+          <button
+            onClick={() => onDelete(order._id)}
+            disabled={deleting === order._id}
+            className="text-xs font-semibold text-ink-700/40 hover:text-red-600 disabled:opacity-50"
+          >
+            {deleting === order._id ? "..." : "Delete"}
+          </button>
+        </div>
+      </div>
+
+      <div className="px-5 pb-4 grid sm:grid-cols-2 gap-3">
+        <div className="bg-cream-50 rounded-xl p-3.5">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-700/50 mb-1.5">Payment</p>
+          <span
+            className={`inline-block text-xs font-semibold capitalize px-2.5 py-1 rounded-full border ${
+              PAYMENT_STYLES[order.paymentStatus] || PAYMENT_STYLES.pending
+            }`}
+          >
+            {order.paymentStatus}
+          </span>
+          {order.refund?.status && order.refund.status !== "none" && (
+            <p className="text-xs text-ink-700/70 mt-1.5 capitalize">
+              Refund {order.refund.status}
+              {order.refund.amount ? ` — ₹${order.refund.amount.toLocaleString("en-IN")}` : ""}
+            </p>
+          )}
+          <div className="flex gap-3 mt-2">
+            {order.paymentStatus === "pending" && order.paymentMethod === "razorpay" && (
+              <button
+                onClick={() => onRecheck(order._id)}
+                disabled={rechecking === order._id}
+                className="text-xs font-semibold text-gold-600 hover:text-gold-700 disabled:opacity-50"
+              >
+                {rechecking === order._id ? "Checking..." : "Recheck Payment"}
+              </button>
+            )}
+            {order.paymentStatus === "paid" && (!order.refund || order.refund.status === "none" || order.refund.status === "failed") && (
+              <button
+                onClick={() => onRefund(order._id)}
+                disabled={refunding === order._id}
+                className="text-xs font-semibold text-red-600 hover:text-red-700 disabled:opacity-50"
+              >
+                {refunding === order._id ? "Refunding..." : "Refund"}
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="bg-cream-50 rounded-xl p-3.5">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-700/50 mb-1.5">Shipping</p>
+          {order.paymentStatus === "paid" ? (
+            <>
+              {order.shiprocket?.shipmentId ? (
+                <>
+                  <span className="text-xs font-semibold text-ink-900">{order.shiprocket.status || "NEW"}</span>
+                  {order.shiprocket.awbCode && <p className="text-xs text-ink-700/70">AWB {order.shiprocket.awbCode}</p>}
+                </>
+              ) : order.shiprocket?.error ? (
+                <p className="text-xs text-red-600">{order.shiprocket.error}</p>
+              ) : (
+                <span className="text-xs text-ink-700/50">Not pushed yet</span>
+              )}
+              <button
+                onClick={() => onRefreshShipping(order._id)}
+                disabled={refreshingShipping === order._id}
+                className="block mt-1.5 text-xs font-semibold text-gold-600 hover:text-gold-700 disabled:opacity-50"
+              >
+                {refreshingShipping === order._id ? "Checking..." : order.shiprocket?.shipmentId ? "Refresh" : "Push to Shiprocket"}
+              </button>
+            </>
+          ) : (
+            <span className="text-xs text-ink-700/40">Awaiting payment</span>
+          )}
+        </div>
+      </div>
+
+      <button
+        onClick={() => setExpanded((v) => !v)}
+        className="w-full flex items-center justify-between px-5 py-2.5 border-t border-ink-900/10 text-xs font-semibold text-ink-700 hover:bg-cream-50 transition-colors"
+      >
+        {expanded ? "Hide items & address" : "View items & address"}
+        <Icon name="chevron-down" size={14} className={`transition-transform ${expanded ? "rotate-180" : ""}`} />
+      </button>
+
+      {expanded && (
+        <div className="px-5 pb-5 pt-1 border-t border-ink-900/10 grid sm:grid-cols-2 gap-6">
+          <div>
+            <p className="text-xs font-semibold text-ink-900 mb-2 uppercase tracking-wide">Items</p>
+            <div className="space-y-1.5">
+              {order.items.map((item) => (
+                <div key={item.product} className="flex justify-between text-sm text-ink-700">
+                  <span>
+                    {item.name} × {item.quantity}
+                  </span>
+                  <span>₹{(item.price * item.quantity).toLocaleString("en-IN")}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-ink-900 mb-2 uppercase tracking-wide">Shipping Address</p>
+            <p className="text-sm text-ink-700 leading-relaxed">
+              {order.shippingAddress.line1}
+              {order.shippingAddress.line2 ? `, ${order.shippingAddress.line2}` : ""}
+              <br />
+              {order.shippingAddress.city}, {order.shippingAddress.state} — {order.shippingAddress.pincode}
+              <br />
+              Phone: {order.shippingAddress.phone}
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function AdminOrders() {
   const [orders, setOrders] = useState(null);
@@ -98,126 +261,22 @@ export default function AdminOrders() {
           <p className="text-ink-700">No orders yet.</p>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-ink-900/10 overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-ink-700/60 border-b border-ink-900/10">
-                <th className="py-3 px-5">Customer</th>
-                <th className="py-3 px-5">Items</th>
-                <th className="py-3 px-5">Total</th>
-                <th className="py-3 px-5">Payment</th>
-                <th className="py-3 px-5">Shipping</th>
-                <th className="py-3 px-5">Placed</th>
-                <th className="py-3 px-5">Status</th>
-                <th className="py-3 px-5"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {orders.map((o) => (
-                <tr key={o._id} className="border-b border-ink-900/5 last:border-0 align-top">
-                  <td className="py-3 px-5">
-                    <p className="font-medium text-ink-950">{o.user?.name}</p>
-                    <p className="text-xs text-ink-700/70">{o.user?.phone}</p>
-                  </td>
-                  <td className="py-3 px-5 text-ink-700">
-                    {o.items.map((i) => (
-                      <div key={i.product}>
-                        {i.name} × {i.quantity}
-                      </div>
-                    ))}
-                  </td>
-                  <td className="py-3 px-5 text-ink-900">₹{o.totalAmount.toLocaleString("en-IN")}</td>
-                  <td className="py-3 px-5 text-ink-700">
-                    <span
-                      className={`capitalize ${
-                        o.paymentStatus === "paid"
-                          ? "text-green-700"
-                          : o.paymentStatus === "failed"
-                          ? "text-red-600"
-                          : o.paymentStatus === "refunded"
-                          ? "text-ink-700/70"
-                          : "text-ink-700"
-                      }`}
-                    >
-                      {o.paymentStatus}
-                    </span>
-                    {o.refund?.status && o.refund.status !== "none" && (
-                      <span className="block text-xs text-ink-700/60 capitalize">
-                        Refund: {o.refund.status}
-                        {o.refund.amount ? ` (₹${o.refund.amount.toLocaleString("en-IN")})` : ""}
-                      </span>
-                    )}
-                    {o.paymentStatus === "pending" && o.paymentMethod === "razorpay" && (
-                      <button
-                        onClick={() => handleRecheck(o._id)}
-                        disabled={rechecking === o._id}
-                        className="block mt-1 text-xs font-semibold text-gold-600 hover:text-gold-700 disabled:opacity-50"
-                      >
-                        {rechecking === o._id ? "Checking..." : "Recheck Payment"}
-                      </button>
-                    )}
-                    {o.paymentStatus === "paid" && (!o.refund || o.refund.status === "none" || o.refund.status === "failed") && (
-                      <button
-                        onClick={() => handleRefund(o._id)}
-                        disabled={refunding === o._id}
-                        className="block mt-1 text-xs font-semibold text-red-600 hover:text-red-700 disabled:opacity-50"
-                      >
-                        {refunding === o._id ? "Refunding..." : "Refund"}
-                      </button>
-                    )}
-                  </td>
-                  <td className="py-3 px-5 text-ink-700">
-                    {o.paymentStatus === "paid" ? (
-                      <>
-                        {o.shiprocket?.shipmentId ? (
-                          <>
-                            <span className="font-medium text-ink-900">{o.shiprocket.status || "NEW"}</span>
-                            {o.shiprocket.awbCode && <p className="text-xs text-ink-700/70">AWB {o.shiprocket.awbCode}</p>}
-                          </>
-                        ) : o.shiprocket?.error ? (
-                          <p className="text-xs text-red-600 max-w-[160px]">{o.shiprocket.error}</p>
-                        ) : (
-                          <span className="text-xs text-ink-700/50">Not pushed yet</span>
-                        )}
-                        <button
-                          onClick={() => handleRefreshShipping(o._id)}
-                          disabled={refreshingShipping === o._id}
-                          className="block mt-1 text-xs font-semibold text-gold-600 hover:text-gold-700 disabled:opacity-50"
-                        >
-                          {refreshingShipping === o._id ? "Checking..." : o.shiprocket?.shipmentId ? "Refresh" : "Push to Shiprocket"}
-                        </button>
-                      </>
-                    ) : (
-                      <span className="text-xs text-ink-700/40">—</span>
-                    )}
-                  </td>
-                  <td className="py-3 px-5 text-ink-700">{new Date(o.createdAt).toLocaleDateString("en-IN")}</td>
-                  <td className="py-3 px-5">
-                    <select
-                      value={o.status}
-                      onChange={(e) => handleStatusChange(o._id, e.target.value)}
-                      className="text-xs font-medium rounded-full border border-ink-900/15 px-2.5 py-1.5 bg-cream-50"
-                    >
-                      {STATUSES.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="py-3 px-5">
-                    <button
-                      onClick={() => handleDelete(o._id)}
-                      disabled={deleting === o._id}
-                      className="text-xs font-semibold text-ink-700/50 hover:text-red-600 disabled:opacity-50"
-                    >
-                      {deleting === o._id ? "Deleting..." : "Delete"}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="space-y-4">
+          {orders.map((o) => (
+            <OrderCard
+              key={o._id}
+              order={o}
+              onStatusChange={handleStatusChange}
+              onRecheck={handleRecheck}
+              rechecking={rechecking}
+              onRefund={handleRefund}
+              refunding={refunding}
+              onRefreshShipping={handleRefreshShipping}
+              refreshingShipping={refreshingShipping}
+              onDelete={handleDelete}
+              deleting={deleting}
+            />
+          ))}
         </div>
       )}
     </div>
