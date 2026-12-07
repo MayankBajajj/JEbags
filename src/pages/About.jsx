@@ -7,6 +7,7 @@ import Button from "../components/Button";
 import { capabilities, whyUs, company, clients } from "../data/content";
 import ClientStrip from "../components/ClientStrip";
 import factoryPhoto from "../assets/photos/factory-photo.png";
+import founderPhoto from "../assets/photos/founder-rohit.jpg";
 import heroVideo from "../assets/videos/hero-video.mp4";
 
 function CapabilityCard({ cap, index }) {
@@ -140,12 +141,24 @@ export default function About() {
             <span className="inline-block text-xs tracking-[0.25em] font-semibold text-gold-600 uppercase mb-3">
               The Founder's Journey
             </span>
-            <h2 className="font-display font-semibold text-3xl sm:text-4xl text-ink-950 leading-[1.1] mb-2">
-              Rohit Abii
-            </h2>
-            <p className="text-sm font-medium tracking-wide text-ink-700/70 uppercase mb-8">
-              Founder — JE Bags &amp; Corporate Gifting
-            </p>
+
+            <div className="flex flex-col sm:flex-row sm:items-center gap-6 sm:gap-8 mb-8">
+              <div className="shrink-0 w-32 sm:w-40 aspect-square rounded-2xl overflow-hidden border border-ink-900/10 shadow-sm">
+                <img
+                  src={founderPhoto}
+                  alt="Rohit Abii, Founder of JE Bags & Corporate Gifting"
+                  className="w-full h-full object-cover object-top"
+                />
+              </div>
+              <div>
+                <h2 className="font-display font-semibold text-3xl sm:text-4xl text-ink-950 leading-[1.1] mb-2">
+                  Rohit Abii
+                </h2>
+                <p className="text-sm font-medium tracking-wide text-ink-700/70 uppercase">
+                  Founder — JE Bags &amp; Corporate Gifting
+                </p>
+              </div>
+            </div>
 
             <p className="text-lg sm:text-xl font-display text-ink-900 leading-relaxed mb-8 border-l-2 border-gold-500 pl-5">
               Every business begins with a vision, but building one requires experience, passion,
